@@ -29,13 +29,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - run: npm ci
       - name: Contenu de l'application (site LaBible.app)
         run: bash scripts/build-www.sh
       - run: npx cap sync android
       - name: APK de test
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          # Maven Central repond parfois 429 (trop de requetes) : une seconde tentative
+          ./gradlew --no-daemon assembleDebug || { sleep 60; ./gradlew --no-daemon assembleDebug; }
       - uses: actions/upload-artifact@v4
         with:
           name: labible-debug-apk
