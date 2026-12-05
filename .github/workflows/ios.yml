@@ -1,0 +1,38 @@
+name: iOS
+
+# Verifie que l'application iOS se construit (simulateur, sans signature).
+# La version pour l'App Store demandera un compte Apple Developer et les
+# certificats, crees et colles par BC dans les secrets GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'scripts/**', 'capacitor.config.json', 'package*.json', '.github/workflows/ios.yml']
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Contenu de l'application (site LaBible.app)
+        run: bash scripts/build-www.sh
+      - run: npx cap sync ios
+      - name: Xcode disponible
+        run: xcodebuild -version
+      - name: Construction pour le simulateur
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0

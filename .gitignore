@@ -10,3 +10,7 @@ ios/App/Pods/
 *.mobileprovision
 keystore.properties
 android/app/src/main/assets/public/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/DerivedData/
