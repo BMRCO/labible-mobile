@@ -27,3 +27,68 @@
     if (n) { e.preventDefault(); location.href = n; }
   }, true);
 })();
+
+// Verset du jour en notification (regle Apple 4.2 : apporter plus que le site).
+// A chaque ouverture, on programme les 30 prochains jours a 7 h 15 (heure du
+// telephone), avec le meme verset que l'ecran d'accueil ce jour-la : meme
+// liste VDD_CURATED, meme rotation, texte LSG 1910 tel qu'il est dans l'app.
+(function () {
+  var C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var LN = C.Plugins && C.Plugins.LocalNotifications;
+  if (!LN) return;
+  var HEURE = 7, MINUTE = 15, JOURS = 30, BASE_ID = 1000;
+
+  function versetDuJour(d) {
+    var jour = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    var L = VDD_CURATED.length;
+    var e = VDD_CURATED[((jour % L) + L) % L];
+    var bi = findBookIndex(e[0]);
+    if (bi < 0) return null;
+    var m = getBookData(bi);
+    if (!m) return null;
+    var t = String((m.get(e[1]) || [])[e[2] - 1] || "").replace(/^¶\s*/g, "").trim();
+    if (!t) return null;
+    return { ref: state.bible.books[bi].name + " " + e[1] + ":" + e[2], texte: t };
+  }
+
+  function programmer() {
+    LN.checkPermissions().then(function (p) {
+      if (p.display === "granted") return p;
+      return LN.requestPermissions();
+    }).then(function (p) {
+      if (!p || p.display !== "granted") return;
+      var annuler = [];
+      for (var i = 0; i < JOURS + 5; i++) annuler.push({ id: BASE_ID + i });
+      return LN.cancel({ notifications: annuler }).catch(function () {}).then(function () {
+        var liste = [], maintenant = new Date();
+        for (var k = 0; k < JOURS; k++) {
+          var d = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + k, HEURE, MINUTE, 0);
+          if (d <= maintenant) continue;
+          var v = versetDuJour(d);
+          if (!v) continue;
+          liste.push({
+            id: BASE_ID + k,
+            title: "Verset du jour · " + v.ref,
+            body: v.texte,
+            largeBody: v.texte,
+            schedule: { at: d, allowWhileIdle: true },
+          });
+        }
+        if (liste.length) return LN.schedule({ notifications: liste });
+      });
+    }).catch(function () {});
+  }
+
+  // La Bible est chargee par app.v2.js : on attend qu'elle soit prete.
+  var essais = 0;
+  (function attendre() {
+    try {
+      if (typeof state !== "undefined" && state.bible && typeof VDD_CURATED !== "undefined") {
+        programmer();
+        return;
+      }
+    } catch (e) {}
+    if (++essais < 120) setTimeout(attendre, 1000);
+  })();
+})();

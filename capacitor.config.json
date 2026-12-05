@@ -8,5 +8,11 @@
   },
   "ios": {
     "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_croix",
+      "iconColor": "#C9A24A"
+    }
   }
 }
