@@ -9,6 +9,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 concurrency:
   group: android
   cancel-in-progress: true
@@ -44,6 +47,15 @@ jobs:
           name: labible-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
+      - name: APK de test telechargeable (release « test »)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk LaBible-app-test.apk
+          gh release view test >/dev/null 2>&1 || gh release create test --prerelease \
+            --title "Version de test (Android)" \
+            --notes "APK de test, non signee pour la Play Store. A installer a la main sur Android."
+          gh release upload test LaBible-app-test.apk --clobber
       - name: AAB signe (Play Store)
         if: ${{ env.SIGNE == 'true' }}
         env:
