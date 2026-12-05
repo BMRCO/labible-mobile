@@ -18,8 +18,8 @@ find www -maxdepth 1 \( -name '*.py' -o -name 'CLAUDE.md' -o -name '_headers' -o
 cp scripts/app-natif.js www/app-natif.js
 # Dans l'application : pas de service worker (tout est deja sur l'appareil) et
 # le petit script natif charge en premier dans chaque page HTML.
-find www -name '*.html' -print0 | xargs -0 sed -i \
-  -e 's#navigator.serviceWorker.register(#Promise.reject("app") \&\& navigator.serviceWorker.register(#' \
-  -e 's#<head>#<head><script src="/app-natif.js"></script>#' \
-  -e 's#,viewport-fit=cover##; s#, viewport-fit=cover##'
+find www -name '*.html' -print0 | xargs -0 perl -pi -e '
+  s#navigator\.serviceWorker\.register\(#Promise.reject("app") && navigator.serviceWorker.register(#g;
+  s#<head>#<head><script src="/app-natif.js"></script>#;
+  s#,\s*viewport-fit=cover##g;'
 echo "www : $(find www -type f | wc -l) fichiers, $(du -sh www | cut -f1)"
