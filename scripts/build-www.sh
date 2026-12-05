@@ -20,5 +20,6 @@ cp scripts/app-natif.js www/app-natif.js
 # le petit script natif charge en premier dans chaque page HTML.
 find www -name '*.html' -print0 | xargs -0 sed -i \
   -e 's#navigator.serviceWorker.register(#Promise.reject("app") \&\& navigator.serviceWorker.register(#' \
-  -e 's#<head>#<head><script src="/app-natif.js"></script>#'
+  -e 's#<head>#<head><script src="/app-natif.js"></script>#' \
+  -e 's#,viewport-fit=cover##; s#, viewport-fit=cover##'
 echo "www : $(find www -type f | wc -l) fichiers, $(du -sh www | cut -f1)"

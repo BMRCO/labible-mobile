@@ -1,5 +1,14 @@
 // app-natif.js : ajouts propres a l'application (Android / iOS), charges avant
 // tout le reste dans chaque page. Le site public n'est pas touche.
+// Dans l'application : pas de bouton « Installer » (elle est deja installee).
+// Les pages sont servies sans viewport-fit=cover (build-www.sh) : Android garde
+// le contenu sous la barre d'etat et au-dessus de la barre de navigation.
+(function () {
+  var st = document.createElement("style");
+  st.textContent = "#btnInstall{display:none!important}";
+  (document.head || document.documentElement).appendChild(st);
+})();
+
 (function () {
   // Sur le site, /lsg/genese/1 est servi par 1.html (adresses sans extension).
   // Dans l'application, les fichiers sont sur l'appareil : on ajoute .html.
