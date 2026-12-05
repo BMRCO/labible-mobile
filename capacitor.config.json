@@ -1,0 +1,12 @@
+{
+  "appId": "app.labible",
+  "appName": "LaBible.app",
+  "webDir": "www",
+  "backgroundColor": "#0b0b0b",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
