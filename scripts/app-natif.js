@@ -101,3 +101,62 @@
     if (++essais < 120) setTimeout(attendre, 1000);
   })();
 })();
+
+// Bible audio : dans l'application, un chapitre qui existe en fichier audio
+// (release « audio-lsg » du bot, liste audio_chapitres.json) est lu par un
+// lecteur audio, et non par la video YouTube : il continue ecran eteint et se
+// commande depuis l'ecran de verrouillage. Sinon, la video YouTube reste.
+(function () {
+  var C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var BOT = "https://raw.githubusercontent.com/BMRCO/bible-telegram-bot/main/";
+  var REL = "https://github.com/BMRCO/bible-telegram-bot/releases/download/audio-lsg/";
+  var MS = C.Plugins && C.Plugins.MediaSession;
+
+  function demarrer() {
+    var ecran = document.getElementById("ecran");
+    if (!ecran) return;
+    var fichiers = {}, enCours = false;
+    fetch(BOT + "audio_chapitres.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { fichiers = j || {}; remplacer(); })
+      .catch(function () {});
+
+    function etat(s) { if (MS) MS.setPlaybackState({ playbackState: s }).catch(function () {}); }
+
+    function remplacer() {
+      if (enCours) return;
+      var iframe = ecran.querySelector("iframe");
+      var cle = decodeURIComponent((location.hash || "").slice(1));
+      if (!iframe || !cle || !fichiers[cle]) return;
+      enCours = true;
+      var titre = (document.getElementById("lecteurTitre") || {}).textContent || cle;
+      var a = document.createElement("audio");
+      a.controls = true; a.autoplay = true; a.preload = "auto";
+      a.style.cssText = "position:absolute;left:0;right:0;bottom:12px;width:94%;margin:auto";
+      a.src = REL + fichiers[cle];
+      ecran.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 20px Georgia,serif;color:#e9d9a6;text-align:center;padding:0 16px">'
+        + titre.replace(/[<>&]/g, "") + "</div>";
+      ecran.appendChild(a);
+      enCours = false;
+      if (MS) {
+        MS.setMetadata({ title: titre, artist: "LaBible.app", album: "Bible Louis Segond 1910",
+          artwork: [{ src: location.origin + "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" }] }).catch(function () {});
+        MS.setActionHandler({ action: "play" }, function () { a.play(); }).catch(function () {});
+        MS.setActionHandler({ action: "pause" }, function () { a.pause(); }).catch(function () {});
+        MS.setActionHandler({ action: "nexttrack" }, function () { var b = document.getElementById("btnSuiv"); if (b && !b.disabled) b.click(); }).catch(function () {});
+        MS.setActionHandler({ action: "previoustrack" }, function () { var b = document.getElementById("btnPrec"); if (b && !b.disabled) b.click(); }).catch(function () {});
+      }
+      a.addEventListener("play", function () { etat("playing"); });
+      a.addEventListener("pause", function () { etat("paused"); });
+      a.addEventListener("ended", function () {
+        etat("paused");
+        // chapitre suivant, comme une lecture continue
+        var b = document.getElementById("btnSuiv"); if (b && !b.disabled) b.click();
+      });
+    }
+    new MutationObserver(remplacer).observe(ecran, { childList: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+  else demarrer();
+})();
