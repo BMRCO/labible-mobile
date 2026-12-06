@@ -37,6 +37,31 @@
   }, true);
 })();
 
+// Bouton « Écouter » d'un verset : la WebView d'Android n'a pas la synthese
+// vocale du navigateur (window.speechSynthesis), alors le bouton disparaissait.
+// Dans l'application, on la remplace par la voix du telephone (plugin
+// TextToSpeech), avec la meme interface : app.v2.js n'est pas modifie.
+(function () {
+  var C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var TTS = C.Plugins && C.Plugins.TextToSpeech;
+  if (!TTS || ("speechSynthesis" in window && window.speechSynthesis && window.speechSynthesis.getVoices)) return;
+  function Utterance(t) { this.text = t; this.lang = "fr-FR"; this.rate = 1; this.onend = null; this.onerror = null; }
+  var ss = {
+    speaking: false,
+    getVoices: function () { return []; },
+    cancel: function () { ss.speaking = false; TTS.stop().catch(function () {}); },
+    speak: function (u) {
+      ss.speaking = true;
+      TTS.speak({ text: u.text, lang: u.lang || "fr-FR", rate: u.rate || 1, pitch: 1, volume: 1, category: "playback" })
+        .then(function () { ss.speaking = false; if (u.onend) u.onend(); })
+        .catch(function (e) { ss.speaking = false; if (u.onerror) u.onerror(e); });
+    },
+  };
+  window.SpeechSynthesisUtterance = Utterance;
+  window.speechSynthesis = ss;
+})();
+
 // Verset du jour en notification (regle Apple 4.2 : apporter plus que le site).
 // A chaque ouverture, on programme les 30 prochains jours a 7 h 15 (heure du
 // telephone), avec le meme verset que l'ecran d'accueil ce jour-la : meme
